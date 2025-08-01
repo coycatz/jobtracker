@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Companies</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 5px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+        }
+        button {
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .form-container {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        input[type="text"], 
+        input[type="email"], 
+        input[type="url"], 
+        input[type="number"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0 15px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Companies</h1>
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'jobs_view' %}"><button type="button" style="margin-right: 10px;">Jobs</button></a>
+        <a href="{% url 'recruiter_view' %}"><button type="button">Recruiters</button></a>
+    </div>
+    
+    {% if companies %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Company Name</th>
+                    <th>Contact Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Website</th>
+                    <th>Address</th>
+                    <th>Industry</th>
+                    <th>Glassdoor Rating</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for company in companies %}
+                <tr>
+                    <td>
+                        {% if company.logo %}
+                            <img src="{{ company.logo.url }}" alt="{{ company.name }} logo" style="height: 30px; margin-left: 10px; vertical-align: middle;">
+                        {% endif %}
+                        {{ company.name }}
+                    </td>
+                    <td>{{ company.contact_name }}</td>
+                    <td>{{ company.email }}</td>
+                    <td>{{ company.phone_number }}</td>
+                    <td>
+                        {% if company.website %}
+                            <a href="{{ company.website }}" target="_blank">{{ company.website }}</a>
+                        {% endif %}
+                    </td>
+                    <td>{{ company.address }}</td>
+                    <td>{{ company.industry }}</td>
+                    <td>{{ company.glassdoor_rating }}</td>
+                    <td>
+                        <button onclick="showDetails({{ company.id }})">View Details</button>
+                        <a href="?id={{ company.id }}" style="margin-left: 5px; display: inline-block;">
+                            <button type="button">Edit</button>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No companies found.</p>
+    {% endif %}
+    
+    <!-- Company Form -->
+    <div class="form-container">
+        <h2>{% if editing_id %}Edit Company{% else %}Add New Company{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="id_name">Name:</label>
+                    {{ form.name }}
+                </div>
+                <div>
+                    <label for="id_contact_name">Contact Name:</label>
+                    {{ form.contact_name }}
+                </div>
+                <div>
+                    <label for="id_email">Email:</label>
+                    {{ form.email }}
+                </div>
+                <div>
+                    <label for="id_phone_number">Phone Number:</label>
+                    {{ form.phone_number }}
+                </div>
+                <div>
+                    <label for="id_website">Website:</label>
+                    {{ form.website }}
+                </div>
+                <div>
+                    <label for="id_address">Address:</label>
+                    {{ form.address }}
+                </div>
+                <div>
+                    <label for="id_industry">Industry:</label>
+                    {{ form.industry }}
+                </div>
+                <div>
+                    <label for="id_glassdoor_rating">Glassdoor Rating:</label>
+                    {{ form.glassdoor_rating }}
+                </div>
+                <div>
+                    <label for="id_logo">Logo:</label>
+                    {{ form.logo }}
+                </div>
+            </div>
+            <div style="margin-top: 15px;">
+                <label for="id_description">Description:</label>
+                {{ form.description }}
+            </div>
+            <div style="margin-top: 20px;">
+                <button type="submit">{% if editing_id %}Update Company{% else %}Add Company{% endif %}</button>
+                {% if editing_id %}
+                    <a href="{% url 'company_view' %}" style="margin-left: 10px; text-decoration: none; color: #666;">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Modal for company details -->
+    {% for company in companies %}
+    <div id="modal-{{ company.id }}" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal({{ company.id }})">&times;</span>
+            <h2>{{ company.name }} Details</h2>
+            <div style="margin-top: 20px;">
+                {% if company.logo %}
+                    <img src="{{ company.logo.url }}" alt="{{ company.name }} logo" style="max-height: 100px; margin-bottom: 20px;">
+                {% endif %}
+                <p><strong>Contact Name:</strong> {{ company.contact_name }}</p>
+                <p><strong>Email:</strong> {{ company.email }}</p>
+                <p><strong>Phone:</strong> {{ company.phone_number }}</p>
+                <p><strong>Website:</strong> 
+                    {% if company.website %}
+                        <a href="{{ company.website }}" target="_blank">{{ company.website }}</a>
+                    {% endif %}
+                </p>
+                <p><strong>Address:</strong> {{ company.address }}</p>
+                <p><strong>Industry:</strong> {{ company.industry }}</p>
+                <p><strong>Glassdoor Rating:</strong> {{ company.glassdoor_rating }}</p>
+                <p><strong>Description:</strong> {{ company.description }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    function showDetails(id) {
+        document.getElementById('modal-' + id).style.display = 'block';
+    }
+    
+    function closeModal(id) {
+        document.getElementById('modal-' + id).style.display = 'none';
+    }
+    
+    // Close modal when clicking outside of it
+    window.onclick = function(event) {
+        if (event.target.className === 'modal') {
+            event.target.style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>

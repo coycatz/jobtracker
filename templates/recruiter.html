@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Recruiters</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 5px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+        }
+        button {
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Recruiters</h1>
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'jobs_view' %}"><button type="button" style="margin-right: 10px;">Jobs</button></a>
+        <a href="{% url 'company_view' %}"><button type="button">Companies</button></a>
+    </div>
+    
+    {% if recruiters %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Company Name</th>
+                    <th>Contact Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Website</th>
+                    <th>Address</th>
+                    <th>Glassdoor Rating</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for recruiter in recruiters %}
+                <tr>
+                    <td>
+                        {% if recruiter.logo %}
+                            <img src="{{ recruiter.logo.url }}" alt="{{ recruiter.name }} logo" style="height: 30px; margin-left: 10px; vertical-align: middle;">
+                        {% endif %}
+                        {{ recruiter.name }}
+                    </td>
+                    <td>{{ recruiter.contact_name }}</td>
+                    <td>{{ recruiter.email }}</td>
+                    <td>{{ recruiter.phone_number }}</td>
+                    <td>
+                        {% if recruiter.website %}
+                            <a href="{{ recruiter.website }}" target="_blank">{{ recruiter.website }}</a>
+                        {% endif %}
+                    </td>
+                    <td>{{ recruiter.address }}</td>
+                    <td>{{ recruiter.glassdoor_rating }}</td>
+                    <td>
+                        <button onclick="showDetails({{ recruiter.id }})">View Details</button>
+                        <button onclick="window.location.href='?id={{ recruiter.id }}'">Edit</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No recruiters found.</p>
+    {% endif %}
+    
+    <!-- Recruiter Form Section -->
+    <div class="form-container" style="margin-top: 40px; padding: 20px; background-color: #f9f9f9; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h2>{% if editing_id %}Edit Recruiter{% else %}Add New Recruiter{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            {% csrf_token %}
+            
+            <div style="grid-column: span 2;">
+                <label for="id_name">Name*:</label>
+                <input type="text" name="name" id="id_name" value="{{ form.name.value|default:'' }}" required style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_contact_name">Contact Name:</label>
+                <input type="text" name="contact_name" id="id_contact_name" value="{{ form.contact_name.value|default:'' }}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_glassdoor_rating">Glassdoor Rating:</label>
+                <input type="number" name="glassdoor_rating" id="id_glassdoor_rating" value="{{ form.glassdoor_rating.value|default:'' }}" step="0.01" min="0" max="5" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_email">Email:</label>
+                <input type="email" name="email" id="id_email" value="{{ form.email.value|default:'' }}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_phone_number">Phone Number:</label>
+                <input type="text" name="phone_number" id="id_phone_number" value="{{ form.phone_number.value|default:'' }}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_website">Website:</label>
+                <input type="url" name="website" id="id_website" value="{{ form.website.value|default:'' }}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div>
+                <label for="id_address">Address:</label>
+                <input type="text" name="address" id="id_address" value="{{ form.address.value|default:'' }}" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+            </div>
+            
+            <div style="grid-column: span 2;">
+                <label for="id_description">Description:</label>
+                <textarea name="description" id="id_description" rows="4" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">{{ form.description.value|default:'' }}</textarea>
+            </div>
+            
+            <div style="grid-column: span 2;">
+                <label for="id_logo">Logo:</label>
+                <input type="file" name="logo" id="id_logo" accept="image/*" style="width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ddd; border-radius: 4px;">
+                {% if form.instance.logo %}
+                <p>Current logo: {{ form.instance.logo.url }}</p>
+                {% endif %}
+            </div>
+            
+            <div style="grid-column: span 2; margin-top: 15px;">
+                <button type="submit" style="padding: 10px 20px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    {% if editing_id %}Update Recruiter{% else %}Add Recruiter{% endif %}
+                </button>
+                {% if editing_id %}
+                <a href="/" style="margin-left: 10px; padding: 10px 20px; background-color: #f44336; color: white; text-decoration: none; border-radius: 4px;">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <!-- Modal for recruiter details -->
+    <div id="recruiterModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">Recruiter Details</h2>
+            <div id="recruiterDetails">
+                <p><strong>Name:</strong> <span id="detailName"></span></p>
+                <p><strong>Contact Name:</strong> <span id="detailContactName"></span></p>
+                <p><strong>Email:</strong> <span id="detailEmail"></span></p>
+                <p><strong>Phone:</strong> <span id="detailPhone"></span></p>
+                <p><strong>Website:</strong> <a id="detailWebsite" href="#" target="_blank"></a></p>
+                <p><strong>Address:</strong> <span id="detailAddress"></span></p>
+                <p><strong>Glassdoor Rating:</strong> <span id="detailRating"></span></p>
+                <p><strong>Description:</strong> <span id="detailDescription"></span></p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Get the modal
+        var modal = document.getElementById("recruiterModal");
+        
+        // Get the <span> element that closes the modal
+        var span = document.getElementsByClassName("close")[0];
+        
+        // Function to show recruiter details
+        function showDetails(recruiterId) {
+            // In a real application, you would fetch the details from the server
+            // For now, we'll use the data already in the table
+            {% for recruiter in recruiters %}
+            if ({{ recruiter.id }} === recruiterId) {
+                document.getElementById("detailName").textContent = "{{ recruiter.name }}";
+                document.getElementById("detailContactName").textContent = "{{ recruiter.contact_name|default:'' }}";
+                document.getElementById("detailEmail").textContent = "{{ recruiter.email|default:'' }}";
+                document.getElementById("detailPhone").textContent = "{{ recruiter.phone_number|default:'' }}";
+                
+                var websiteElement = document.getElementById("detailWebsite");
+                {% if recruiter.website %}
+                    websiteElement.href = "{{ recruiter.website }}";
+                    websiteElement.textContent = "{{ recruiter.website }}";
+                {% else %}
+                    websiteElement.href = "#";
+                    websiteElement.textContent = "N/A";
+                {% endif %}
+                
+                document.getElementById("detailAddress").textContent = "{{ recruiter.address|default:'' }}";
+                document.getElementById("detailRating").textContent = "{{ recruiter.glassdoor_rating|default:'' }}";
+                document.getElementById("detailDescription").textContent = "{{ recruiter.description|default:'' }}";
+                
+                document.getElementById("modalTitle").textContent = "{{ recruiter.name }} Details";
+            }
+            {% endfor %}
+            
+            // Display the modal
+            modal.style.display = "block";
+        }
+        
+        // When the user clicks on <span> (x), close the modal
+        span.onclick = function() {
+            modal.style.display = "none";
+        }
+        
+        // When the user clicks anywhere outside of the modal, close it
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</div>
+</body>
+</html>

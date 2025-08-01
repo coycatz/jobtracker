@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Jobs</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 5px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+        }
+        button {
+            padding: 5px 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .status-applied {
+            background-color: #ffeb3b;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+        .status-interviewing {
+            background-color: #2196f3;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+        .status-offer_received {
+            background-color: #9c27b0;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+        .status-rejected {
+            background-color: #f44336;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+        .status-accepted {
+            background-color: #4caf50;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Jobs</h1>
+    
+    <div style="margin-bottom: 20px;">
+        <a href="{% url 'company_view' %}"><button type="button" style="margin-right: 10px;">Companies</button></a>
+        <a href="{% url 'recruiter_view' %}"><button type="button">Recruiters</button></a>
+    </div>
+    
+    {% if jobs %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date Applied</th>
+                    <th>Position</th>
+                    <th>Company</th>
+                    <th>Recruiter</th>
+                    <th>Salary Range</th>
+                    <th>Status</th>
+                    <th>Job Type</th>
+                    <th>Location</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                <tr>
+                    <td>{{ job.date_applied }}</td>
+                    <td>{{ job.position }}</td>
+                    <td>
+                        {% if job.company.logo %}
+                            <img src="{{ job.company.logo.url }}" alt="{{ job.company.name }} logo" style="height: 30px; margin-right: 10px; vertical-align: middle;">
+                        {% endif %}
+                        {{ job.company.name }}
+                    </td>
+                    <td>
+                        {% if job.recruiter.logo %}
+                            <img src="{{ job.recruiter.logo.url }}" alt="{{ job.recruiter.name }} logo" style="height: 30px; margin-right: 10px; vertical-align: middle;">
+                        {% endif %}
+                        {{ job.recruiter.name }}
+                    </td>
+                    <td>${{ job.minSalary }} - ${{ job.maxSalary }}</td>
+                    <td>
+                        <span class="status-{{ job.status }}">
+                            {% if job.status == 'applied' %}
+                                Applied
+                            {% elif job.status == 'interviewing' %}
+                                Interviewing
+                            {% elif job.status == 'offer_received' %}
+                                Offer Received
+                            {% elif job.status == 'rejected' %}
+                                Rejected
+                            {% elif job.status == 'accepted' %}
+                                Accepted
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        {% if job.job_type == 'full_time' %}
+                            Full Time
+                        {% elif job.job_type == 'part_time' %}
+                            Part Time
+                        {% elif job.job_type == 'contract' %}
+                            Contract
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if job.job_location == 'remote' %}
+                            Remote
+                        {% elif job.job_location == 'onsite' %}
+                            Onsite
+                        {% elif job.job_location == 'hybrid' %}
+                            Hybrid
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button onclick="showDetails({{ job.id }})">View Details</button>
+                        <a href="?id={{ job.id }}" style="margin-left: 5px; display: inline-block;">
+                            <button type="button">Edit</button>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No jobs found.</p>
+    {% endif %}
+    
+    <!-- Modal for job details -->
+    <div id="jobModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modalTitle">Job Details</h2>
+            <div id="jobDetails">
+                <p><strong>Position:</strong> <span id="detailPosition"></span></p>
+                <p><strong>Company:</strong> <span id="detailCompany"></span></p>
+                <p><strong>Recruiter:</strong> <span id="detailRecruiter"></span></p>
+                <p><strong>Date Applied:</strong> <span id="detailDateApplied"></span></p>
+                <p><strong>Salary Range:</strong> <span id="detailSalaryRange"></span></p>
+                <p><strong>Status:</strong> <span id="detailStatus"></span></p>
+                <p><strong>Job Type:</strong> <span id="detailJobType"></span></p>
+                <p><strong>Location:</strong> <span id="detailLocation"></span></p>
+                <p><strong>Job URL:</strong> <a id="detailJobUrl" href="#" target="_blank"></a></p>
+                <p><strong>Follow-up Date:</strong> <span id="detailFollowUpDate"></span></p>
+                <p><strong>Job Description:</strong></p>
+                <div id="detailJobDescription" style="white-space: pre-wrap; margin-left: 20px;"></div>
+                <p><strong>Notes:</strong></p>
+                <div id="detailNotes" style="white-space: pre-wrap; margin-left: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+<!-- Job Form -->
+    <div class="form-container" style="margin-bottom: 30px; padding: 20px; background-color: #f9f9f9; border-radius: 5px;">
+        <h2>{% if editing_id %}Edit Job{% else %}Add New Job{% endif %}</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <label for="id_date_applied">Date Applied:</label>
+                    {{ form.date_applied }}
+                </div>
+                <div>
+                    <label for="id_position">Position:</label>
+                    {{ form.position }}
+                </div>
+                <div>
+                    <label for="id_company">Company:</label>
+                    {{ form.company }}
+                </div>
+                <div>
+                    <label for="id_recruiter">Recruiter:</label>
+                    {{ form.recruiter }}
+                </div>
+                <div>
+                    <label for="id_minSalary">Minimum Salary:</label>
+                    {{ form.minSalary }}
+                </div>
+                <div>
+                    <label for="id_maxSalary">Maximum Salary:</label>
+                    {{ form.maxSalary }}
+                </div>
+                <div>
+                    <label for="id_status">Status:</label>
+                    {{ form.status }}
+                </div>
+                <div>
+                    <label for="id_job_type">Job Type:</label>
+                    {{ form.job_type }}
+                </div>
+                <div>
+                    <label for="id_job_location">Job Location:</label>
+                    {{ form.job_location }}
+                </div>
+                <div>
+                    <label for="id_job_url">Job URL:</label>
+                    {{ form.job_url }}
+                </div>
+                <div>
+                    <label for="id_follow_up_date">Follow Up Date:</label>
+                    {{ form.follow_up_date }}
+                </div>
+            </div>
+            <div style="margin-top: 15px;">
+                <label for="id_job_description">Job Description:</label>
+                {{ form.job_description }}
+            </div>
+            <div style="margin-top: 15px;">
+                <label for="id_notes">Notes:</label>
+                {{ form.notes }}
+            </div>
+            <div style="margin-top: 20px;">
+                <button type="submit" style="padding: 8px 16px;">{% if editing_id %}Update Job{% else %}Add Job{% endif %}</button>
+                {% if editing_id %}
+                    <a href="{% url 'jobs_view' %}" style="margin-left: 10px; text-decoration: none; color: #666;">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        // Get the modal
+        var modal = document.getElementById("jobModal");
+        
+        // Get the <span> element that closes the modal
+        var span = document.getElementsByClassName("close")[0];
+        
+        // Function to show job details
+        function showDetails(jobId) {
+            // In a real application, you would fetch the details from the server
+            // For now, we'll use the data already in the table
+            {% for job in jobs %}
+            if ({{ job.id }} === jobId) {
+                document.getElementById("detailPosition").textContent = "{{ job.position }}";
+                document.getElementById("detailCompany").textContent = "{{ job.company.name }}";
+                document.getElementById("detailRecruiter").textContent = "{{ job.recruiter.name }}";
+                document.getElementById("detailDateApplied").textContent = "{{ job.date_applied }}";
+                document.getElementById("detailSalaryRange").textContent = "${{ job.minSalary }} - ${{ job.maxSalary }}";
+                
+                var statusText = "";
+                {% if job.status == 'applied' %}
+                    statusText = "Applied";
+                {% elif job.status == 'interviewing' %}
+                    statusText = "Interviewing";
+                {% elif job.status == 'offer_received' %}
+                    statusText = "Offer Received";
+                {% elif job.status == 'rejected' %}
+                    statusText = "Rejected";
+                {% elif job.status == 'accepted' %}
+                    statusText = "Accepted";
+                {% endif %}
+                document.getElementById("detailStatus").textContent = statusText;
+                
+                var jobTypeText = "";
+                {% if job.job_type == 'full_time' %}
+                    jobTypeText = "Full Time";
+                {% elif job.job_type == 'part_time' %}
+                    jobTypeText = "Part Time";
+                {% elif job.job_type == 'contract' %}
+                    jobTypeText = "Contract";
+                {% endif %}
+                document.getElementById("detailJobType").textContent = jobTypeText;
+                
+                var locationText = "";
+                {% if job.job_location == 'remote' %}
+                    locationText = "Remote";
+                {% elif job.job_location == 'onsite' %}
+                    locationText = "Onsite";
+                {% elif job.job_location == 'hybrid' %}
+                    locationText = "Hybrid";
+                {% endif %}
+                document.getElementById("detailLocation").textContent = locationText;
+                
+                var jobUrlElement = document.getElementById("detailJobUrl");
+                jobUrlElement.href = "{{ job.job_url }}";
+                jobUrlElement.textContent = "{{ job.job_url }}";
+                
+                document.getElementById("detailFollowUpDate").textContent = "{{ job.follow_up_date|default:'Not set' }}";
+                document.getElementById("detailJobDescription").textContent = "{{ job.job_description|default:'No description provided' }}";
+                document.getElementById("detailNotes").textContent = "{{ job.notes|default:'No notes' }}";
+                
+                document.getElementById("modalTitle").textContent = "{{ job.position }} at {{ job.company.name }}";
+            }
+            {% endfor %}
+            
+            // Display the modal
+            modal.style.display = "block";
+        }
+        
+        // When the user clicks on <span> (x), close the modal
+        span.onclick = function() {
+            modal.style.display = "none";
+        }
+        
+        // When the user clicks anywhere outside of the modal, close it
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</div>
+</body>
+</html>
